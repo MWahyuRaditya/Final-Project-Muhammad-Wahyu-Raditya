@@ -1,0 +1,61 @@
+[
+{
+    "model": "courses.profile",
+    "pk": 1,
+    "fields": {
+        "user": 1,
+        "role": "instructor"
+    }
+},
+{
+    "model": "courses.category",
+    "pk": 1,
+    "fields": {
+        "name": "Pemrograman Sisi Server\"",
+        "slug": "pemrograman-sisi-server",
+        "parent": null
+    }
+},
+{
+    "model": "courses.category",
+    "pk": 2,
+    "fields": {
+        "name": "Sistem Informasi",
+        "slug": "sistem-informasi",
+        "parent": null
+    }
+},
+{
+    "model": "courses.course",
+    "pk": 1,
+    "fields": {
+        "title": "Microsoft Word",
+        "description": "Microsoft Word",
+        "instructor": 1,
+        "category": 2,
+        "created_at": "2026-07-04T14:14:20.718Z"
+    }
+},
+{
+    "model": "courses.course",
+    "pk": 2,
+    "fields": {
+        "title": "Microsoft excel",
+        "description": "Microsoft excel",
+        "instructor": 1,
+        "category": 2,
+        "created_at": "2026-07-04T14:14:32.825Z"
+    }
+},
+{
+    "model": "courses.course",
+    "pk": 3,
+    "fields": {
+        "title": "Microsoft powerpoint",
+        "description": "Microsoft powerpoint",
+        "instructor": 1,
+        "category": 2,
+        "created_at": "2026-07-04T14:14:45.615Z"
+    }
+}
+]
