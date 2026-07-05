@@ -4,3 +4,9 @@ django-ninja
 djangorestframework-simplejwt
 pydantic
 email-validator
+redis
+django-redis
+pymongo
+celery
+kombu
+flower

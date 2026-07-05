@@ -65,6 +65,7 @@ class Course(models.Model):
     instructor = models.ForeignKey(Profile, on_delete=models.RESTRICT, limit_choices_to={'role': 'instructor'})
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, related_name='courses')
     created_at = models.DateTimeField(auto_now_add=True)
+    enrollment_count = models.PositiveIntegerField(default=0)
 
     objects = CourseQuerySet.as_manager()
 
@@ -113,3 +114,5 @@ class Progress(models.Model):
 
     def __str__(self):
         return f"{self.enrollment.student.user.username} - {self.lesson.title}: {self.is_completed}"
+    
+    

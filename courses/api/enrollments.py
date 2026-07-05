@@ -4,9 +4,12 @@ from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
 
+from courses import mongo_service
 from courses.models import Course, Enrollment, Lesson, Progress
 from courses.permissions import is_student, jwt_auth
 from courses.schemas import EnrollmentIn, EnrollmentOut, ProgressIn, ProgressOut
+from courses.tasks import send_enrollment_email
+
 
 router = Router(tags=["Enrollments"], auth=jwt_auth)
 
@@ -20,6 +23,8 @@ def enroll_course(request, data: EnrollmentIn):
     if Enrollment.objects.filter(student=profile, course=course).exists():
         raise HttpError(422, "Anda sudah terdaftar pada kursus ini.")
     enrollment = Enrollment.objects.create(student=profile, course=course)
+    send_enrollment_email.delay(enrollment.id)
+    mongo_service.log_activity(user_id=request.auth.id, action="enroll_course", course_id=course.id)
     return 201, Enrollment.objects.for_student_dashboard().get(id=enrollment.id)
 
 
@@ -43,4 +48,22 @@ def mark_progress(request, enrollment_id: int, data: ProgressIn):
         lesson=lesson,
         defaults={"is_completed": data.is_completed},
     )
+    if data.is_completed:
+        mongo_service.log_activity(
+            user_id=request.auth.id,
+            action="complete_lesson",
+            course_id=enrollment.course_id,
+            metadata={"lesson_id": lesson.id},
+        )
+    total_lessons = enrollment.course.lessons.count()
+    lessons_completed = Progress.objects.filter(enrollment=enrollment, is_completed=True).count()
+    mongo_service.update_learning_analytics(
+        user_id=request.auth.id,
+        course_id=enrollment.course_id,
+        lessons_completed=lessons_completed,
+        total_lessons=total_lessons,
+    )
+    if total_lessons > 0 and lessons_completed == total_lessons:
+        from courses.tasks import generate_certificate
+        generate_certificate.delay(enrollment.id)
     return progress

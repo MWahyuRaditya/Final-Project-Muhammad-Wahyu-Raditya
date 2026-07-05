@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'courses.middleware.RateLimitMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -134,4 +135,33 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+}
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://redis:6379/1",
+        "KEY_PREFIX": "simple_lms",
+        "TIMEOUT": 300,
+    }
+}
+
+MONGO_URI = "mongodb://admin:password123@mongodb:27017/"
+MONGO_DB_NAME = "lms_analytics"
+
+CELERY_BROKER_URL = "amqp://admin:password123@rabbitmq:5672//"
+CELERY_RESULT_BACKEND = "redis://redis:6379/2"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = "Asia/Jakarta"
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    "update-course-statistics-every-hour": {
+        "task": "courses.tasks.update_course_statistics",
+        "schedule": crontab(minute=0),
+    },
 }
