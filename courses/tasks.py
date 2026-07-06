@@ -4,7 +4,7 @@ import io
 from celery import shared_task
 from django.core.mail import send_mail
 
-from courses.models import Course, Enrollment
+from courses.models import Certificate, Course, Enrollment
 
 
 @shared_task
@@ -21,14 +21,9 @@ def send_enrollment_email(enrollment_id: int):
 
 @shared_task
 def generate_certificate(enrollment_id: int):
-    """Generate sertifikat (teks) saat student menyelesaikan seluruh lesson di sebuah course."""
-    enrollment = Enrollment.objects.select_related("student__user", "course").get(id=enrollment_id)
-    certificate_text = (
-        f"CERTIFICATE OF COMPLETION\n"
-        f"{enrollment.student.user.get_full_name() or enrollment.student.user.username}\n"
-        f"has completed the course: {enrollment.course.title}"
-    )
-    return certificate_text
+    """Membuat record Certificate (kode unik) saat student menyelesaikan syarat kelulusan course."""
+    certificate, _ = Certificate.objects.get_or_create(enrollment_id=enrollment_id)
+    return str(certificate.code)
 
 
 @shared_task

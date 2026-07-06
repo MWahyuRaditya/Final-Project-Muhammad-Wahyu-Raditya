@@ -4,12 +4,11 @@ from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
 
-from courses import mongo_service
+from courses import mongo_service, services
 from courses.models import Course, Enrollment, Lesson, Progress
 from courses.permissions import is_student, jwt_auth
-from courses.schemas import EnrollmentIn, EnrollmentOut, ProgressIn, ProgressOut
+from courses.schemas import CertificateOut, EnrollmentIn, EnrollmentOut, ProgressIn, ProgressOut
 from courses.tasks import send_enrollment_email
-
 
 router = Router(tags=["Enrollments"], auth=jwt_auth)
 
@@ -63,7 +62,15 @@ def mark_progress(request, enrollment_id: int, data: ProgressIn):
         lessons_completed=lessons_completed,
         total_lessons=total_lessons,
     )
-    if total_lessons > 0 and lessons_completed == total_lessons:
-        from courses.tasks import generate_certificate
-        generate_certificate.delay(enrollment.id)
+    services.check_and_generate_certificate(enrollment)
     return progress
+
+@router.get("/{enrollment_id}/certificate", response=CertificateOut)
+@is_student
+def get_certificate(request, enrollment_id: int):
+    """Melihat sertifikat milik sendiri untuk sebuah enrollment, kalau sudah terbit."""
+    profile = request.auth.profile
+    enrollment = get_object_or_404(Enrollment, id=enrollment_id, student=profile)
+    if not hasattr(enrollment, "certificate"):
+        raise HttpError(404, "Sertifikat belum tersedia untuk course ini.")
+    return enrollment.certificate

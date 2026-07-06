@@ -109,6 +109,25 @@ class CourseOut(Schema):
         total = getattr(obj, "total_lessons", None)
         return total if total is not None else len(obj.lessons.all())
 
+class LessonIn(Schema):
+    title: str = Field(..., min_length=3, max_length=200)
+    content: str = Field(..., min_length=1)
+    order: Optional[int] = None
+
+
+class LessonUpdateIn(Schema):
+    title: Optional[str] = Field(None, min_length=3, max_length=200)
+    content: Optional[str] = Field(None, min_length=1)
+    order: Optional[int] = None
+
+
+class LessonOut(Schema):
+    id: int
+    course_id: int
+    title: str
+    content: str
+    order: int
+
 
 # ==========================================
 # ENROLLMENTS
@@ -132,3 +151,113 @@ class ProgressOut(Schema):
     id: int
     lesson_id: int
     is_completed: bool
+
+# ==========================================
+# QUIZZES & CERTIFICATES
+# ==========================================
+class QuizIn(Schema):
+    title: str = Field(..., min_length=3, max_length=200)
+    passing_grade: int = Field(60, ge=0, le=100)
+    max_attempts: int = Field(3, ge=1)
+
+
+class QuizOut(Schema):
+    id: int
+    title: str
+    course_id: int
+    passing_grade: int
+    max_attempts: int
+    total_questions: int = 0
+
+    @staticmethod
+    def resolve_total_questions(obj):
+        return obj.questions.count()
+
+
+class ChoiceIn(Schema):
+    text: str = Field(..., min_length=1, max_length=255)
+    is_correct: bool = False
+
+
+class QuestionIn(Schema):
+    text: str = Field(..., min_length=3)
+    order: Optional[int] = None
+    choices: list[ChoiceIn]
+
+    @field_validator("choices")
+    @classmethod
+    def validate_choices(cls, value):
+        if len(value) < 2:
+            raise ValueError("Soal minimal harus punya 2 pilihan jawaban.")
+        if sum(1 for c in value if c.is_correct) != 1:
+            raise ValueError("Soal harus punya tepat 1 jawaban benar.")
+        return value
+
+
+class ChoiceStudentOut(Schema):
+    id: int
+    text: str
+
+
+class QuestionStudentOut(Schema):
+    id: int
+    text: str
+    order: int
+    choices: list[ChoiceStudentOut]
+
+
+class QuizDetailOut(Schema):
+    id: int
+    title: str
+    passing_grade: int
+    max_attempts: int
+    questions: list[QuestionStudentOut]
+
+
+class AnswerIn(Schema):
+    question_id: int
+    choice_id: Optional[int] = None
+
+
+class QuizSubmitIn(Schema):
+    answers: list[AnswerIn]
+
+
+class AttemptAnswerOut(Schema):
+    question_id: int
+    selected_choice_id: Optional[int] = None
+    is_correct: bool
+
+
+class QuizAttemptOut(Schema):
+    id: int
+    quiz_id: int
+    attempt_number: int
+    score: int
+    passed: bool
+    submitted_at: datetime
+
+
+class QuizAttemptDetailOut(Schema):
+    id: int
+    quiz_id: int
+    attempt_number: int
+    score: int
+    passed: bool
+    submitted_at: datetime
+    answers: list[AttemptAnswerOut]
+
+
+class CertificateOut(Schema):
+    id: int
+    code: str
+    issued_at: datetime
+    course_title: str
+
+    @staticmethod
+    def resolve_code(obj):
+        return str(obj.code)
+
+    @staticmethod
+    def resolve_course_title(obj):
+        return obj.enrollment.course.title

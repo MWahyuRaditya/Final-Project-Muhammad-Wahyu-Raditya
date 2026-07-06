@@ -1,12 +1,7 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:15
-    environment:
-      POSTGRES_DB: lms_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+    env_file: .env
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -23,15 +18,14 @@ services:
     container_name: mongodb
     ports:
       - "27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password123
+    env_file: .env
     volumes:
       - mongo_data:/data/db
 
   web:
     build: .
     command: python manage.py runserver 0.0.0.0:8000
+    env_file: .env
     volumes:
       - .:/code
     ports:
@@ -40,20 +34,19 @@ services:
       - db
       - redis
       - mongodb
-      - rabbitmq 
-    
+      - rabbitmq
+
   rabbitmq:
     image: rabbitmq:3-management
     ports:
       - "5672:5672"
       - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: admin
-      RABBITMQ_DEFAULT_PASS: password123
+    env_file: .env
 
   celery-worker:
     build: .
     command: celery -A lms_project worker --loglevel=info
+    env_file: .env
     volumes:
       - .:/code
     depends_on:
@@ -64,6 +57,7 @@ services:
   celery-beat:
     build: .
     command: celery -A lms_project beat --loglevel=info
+    env_file: .env
     volumes:
       - .:/code
     depends_on:
